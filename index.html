@@ -199,7 +199,56 @@ function load(){
   }catch(e){ /* لو حصل خطأ نكمل بالبيانات الفارغة */ }
 }
 // حفظ البيانات
-function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+let snap = {};
+function save(){
+  state.tasks.forEach(t=>{ const c=Object.assign({},t); delete c.u; const j=JSON.stringify(c); if(snap[t.id]!==j){ t.u=Date.now(); snap[t.id]=j; } });
+  localStorage.setItem(KEY, JSON.stringify(state)); pushShared();
+}
+
+/* ---------- المزامنة (Supabase): المهام والأعضاء مشتركة بين الكل ---------- */
+const SB_URL = 'https://znwvkerraqqhhqbzdljf.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpud3ZrZXJyYXFxaGhxYnpkbGpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDE1MzYsImV4cCI6MjExMTM3NzUzNn0.DP16eoAQnDwTNNrb6qFZcHaFQWAVPE8ob86Szmhlf7A';
+const SB_H = {apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json'};
+let pushing = false, pushAgain = false, lastRemote = '';
+async function pushShared(){
+  if(pushing){ pushAgain = true; return; }
+  pushing = true;
+  try{
+    // دمج: نقرأ النسخة المشتركة، ونكتب فوقها مهامنا (الأحدث يكسب)
+    await pullShared(true);
+    const body = JSON.stringify({id:1, data:{members:state.members, tasks:state.tasks, deleted:state.deleted||{}}});
+    lastRemote = JSON.stringify({members:state.members, tasks:state.tasks, deleted:state.deleted||{}});
+    await fetch(SB_URL+'/rest/v1/shared?on_conflict=id',{method:'POST',headers:Object.assign({Prefer:'resolution=merge-duplicates'},SB_H),body});
+  }catch(e){}
+  pushing = false;
+  if(pushAgain){ pushAgain=false; pushShared(); }
+}
+// نجيب النسخة المشتركة وندمجها مع نسختنا
+async function pullShared(silent){
+  try{
+    const r = await fetch(SB_URL+'/rest/v1/shared?id=eq.1&select=data',{headers:SB_H});
+    const rows = await r.json();
+    if(!rows[0]) return;
+    const d = rows[0].data || {};
+    const before = JSON.stringify([state.tasks,state.members]);
+    const del = Object.assign({}, d.deleted||{}, state.deleted||{});
+    const map = {};
+    (d.tasks||[]).concat(state.tasks).forEach(t=>{
+      if(del[t.id]) return;
+      if(!map[t.id] || (t.u||0) >= (map[t.id].u||0)) map[t.id] = t;
+    });
+    state.tasks = Object.values(map);
+    state.deleted = del;
+    const mem = new Set(state.members.filter(m=>m!=='أنا' || (d.members||[]).length===0));
+    (d.members||[]).forEach(m=>mem.add(m));
+    state.members = Array.from(mem);
+    if(state.members.length>1) state.members = state.members.filter(m=>m!=='أنا');
+    if(!state.members.includes(state.current)) state.current = state.members[0] || 'أنا';
+    state.tasks.forEach(t=>{ const c=Object.assign({},t); delete c.u; snap[t.id]=JSON.stringify(c); });
+    localStorage.setItem(KEY, JSON.stringify(state));
+    if(!silent && before!==JSON.stringify([state.tasks,state.members]) && !$('overlay').classList.contains('show') && !document.activeElement.matches('select,input')) renderAll();
+  }catch(e){}
+}
 
 /* ---------- 2) دوال مساعدة ---------- */
 const $ = id => document.getElementById(id);
@@ -433,7 +482,7 @@ document.addEventListener('click', e=>{
   }
   else if(act==='archive') t.archived=true;
   else if(act==='restore') t.archived=false;
-  else if(act==='del'){ if(!confirm('حذف المهمة نهائيًا؟')) return; state.tasks=state.tasks.filter(x=>x.id!==id); }
+  else if(act==='del'){ if(!confirm('حذف المهمة نهائيًا؟')) return; state.tasks=state.tasks.filter(x=>x.id!==id); state.deleted=state.deleted||{}; state.deleted[id]=1; }
   else if(act==='ptoggle') p.status = p.status==='done' ? 'todo' : 'done';
   else if(act==='parchive') p.archived=true;
   else if(act==='prestore') p.archived=false;
@@ -477,7 +526,10 @@ $('addMemberBtn').onclick = ()=>{
 
 /* ---------- 9) التشغيل ---------- */
 load();
+state.deleted = state.deleted || {};
 renderAll();
+pullShared().then(()=>{ renderAll(); checkNewTasks(); });
+setInterval(()=>pullShared(), 4000);
 checkNewTasks();
 checkDeadlines();
 setInterval(()=>{ checkDeadlines(); renderTeam(); renderMine(); }, 30000); // فحص كل 30 ثانية
