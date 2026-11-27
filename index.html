@@ -69,6 +69,7 @@ main{padding:14px;max-width:640px;margin:0 auto}
 .btn.green{background:var(--green);color:#fff}
 .btn.gray{background:#eceaf7;color:var(--text)}
 .btn.red{background:#ffe6e7;color:var(--red)}
+.btn.wa{background:#25d366;color:#fff}
 .slider{width:100%;margin-top:8px;accent-color:var(--main)}
 .sub-info{font-size:13px;color:#0d7a4f;font-weight:700;margin-top:8px}
 
@@ -368,6 +369,7 @@ function teamCard(t){
       h += `<input type="range" class="slider" min="5" max="95" step="5" value="${t.percent}" data-act="percent" data-id="${t.id}">`;
   }
   h += `<div class="actions">
+      <button class="btn wa" data-act="share" data-id="${t.id}">📲 واتساب</button>
       <button class="btn gray" data-act="archive" data-id="${t.id}">🗂️ أرشفة</button>
       <button class="btn red" data-act="del" data-id="${t.id}">🗑️ حذف</button>
     </div></div>`;
@@ -476,7 +478,18 @@ document.addEventListener('click', e=>{
   if(b.dataset.filter){ filter=b.dataset.filter; renderTeam(); return; }
   const id=b.dataset.id, act=b.dataset.act;
   const t = state.tasks.find(x=>x.id===id), p = state.personal.find(x=>x.id===id);
-  if(act==='submit'){
+  if(act==='share'){
+    const lbl = {todo:'لم تبدأ',progress:'قيد التنفيذ',done:'مكتملة'}[t.status];
+    const msg = '📋 تاسك من فريقنا:\n'
+      + '• المهمة: ' + t.title + '\n'
+      + (t.desc ? '• التفاصيل: ' + t.desc + '\n' : '')
+      + '• المسؤول: ' + t.member + '\n'
+      + '• الموعد: ' + fmt(t.due) + '\n'
+      + '• الحالة: ' + lbl + (t.status==='progress' ? ' (' + t.percent + '%)' : '');
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    return;
+  }
+  else if(act==='submit'){
     t.submitted=true; t.status='done'; t.percent=100; t.submittedAt=new Date().toISOString();
     toast(`📨 تم تسليم "${t.title}"`,'ok');
   }
