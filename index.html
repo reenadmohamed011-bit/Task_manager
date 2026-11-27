@@ -480,7 +480,7 @@ document.addEventListener('click', e=>{
   const t = state.tasks.find(x=>x.id===id), p = state.personal.find(x=>x.id===id);
   if(act==='share'){
     const lbl = {todo:'لم تبدأ',progress:'قيد التنفيذ',done:'مكتملة'}[t.status];
-    const msg = '📋 تاسك من فريقنا:\n'
+    const msg = 'تاسك من فريقنا:\n'
       + '• المهمة: ' + t.title + '\n'
       + (t.desc ? '• التفاصيل: ' + t.desc + '\n' : '')
       + '• المسؤول: ' + t.member + '\n'
