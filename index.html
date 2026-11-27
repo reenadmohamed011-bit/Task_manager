@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b4bdb">
+<title>مدير مهام الفريق</title>
+<style>
+/* ===== 1) الألوان والمتغيرات الأساسية ===== */
+:root{
+  --main:#5b4bdb; --main-dark:#4536b8; --bg:#f3f2fb; --card:#fff;
+  --text:#25223d; --muted:#7a7794; --line:#e6e4f4;
+  --green:#1fa971; --orange:#f59e0b; --red:#e5484d; --blue:#3b82f6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;
+  background:var(--bg);color:var(--text);padding-bottom:160px;font-size:16px}
+button,input,select,textarea{font-family:inherit;font-size:16px}
+
+/* ===== 2) الهيدر ===== */
+header{background:linear-gradient(135deg,var(--main),#8b6cf0);color:#fff;
+  padding:16px 16px 22px;border-radius:0 0 24px 24px;position:sticky;top:0;z-index:20;
+  box-shadow:0 4px 14px rgba(91,75,219,.3)}
+header h1{margin:0 0 10px;font-size:20px}
+.who{display:flex;gap:8px;align-items:center}
+.who label{font-size:14px;opacity:.9;white-space:nowrap}
+.who select{flex:1;min-width:0;padding:8px 10px;border-radius:12px;border:0;background:#fff;color:var(--text)}
+.who button{border:0;border-radius:12px;background:rgba(255,255,255,.22);color:#fff;padding:8px 12px;cursor:pointer}
+
+/* ===== 3) المحتوى ===== */
+main{padding:14px;max-width:640px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.alert{padding:10px 12px;border-radius:14px;font-size:14px;font-weight:600}
+.alert.warn{background:#fff4dc;color:#8a5a00;border:1px solid #f8d98a}
+.alert.late{background:#ffe6e7;color:#a3151b;border:1px solid #f7b4b7}
+.chips{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;white-space:nowrap;cursor:pointer;color:var(--muted)}
+.chip.on{background:var(--main);color:#fff;border-color:var(--main)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.empty .big{font-size:42px}
+/* ===== 4) بطاقة المهمة ===== */
+.task{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;
+  box-shadow:0 2px 10px rgba(60,50,120,.08);border-inline-start:5px solid var(--blue)}
+.task.s-progress{border-color:var(--orange)}
+.task.s-done{border-color:var(--green)}
+.task.overdue{border-color:var(--red)}
+.task .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.task h3{margin:0;font-size:17px;line-height:1.4}
+.task.is-done h3{text-decoration:line-through;color:var(--muted)}
+.member{display:inline-block;background:#ece9ff;color:var(--main-dark);border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700;margin-bottom:6px}
+.desc{color:var(--muted);font-size:14px;margin:6px 0}
+.due{font-size:13px;color:var(--muted);margin:6px 0}
+.badge{font-size:12px;border-radius:20px;padding:3px 10px;font-weight:700;white-space:nowrap}
+.b-todo{background:#e3eeff;color:#1d4ed8}
+.b-progress{background:#fff0d2;color:#9a5b00}
+.b-done{background:#d9f5e8;color:#0d7a4f}
+.b-late{background:#ffe0e1;color:#b4141a}
+.b-soon{background:#fff0d2;color:#9a5b00}
+.b-sub{background:#d9f5e8;color:#0d7a4f}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.bar{height:10px;background:#ecebf6;border-radius:10px;overflow:hidden;margin:8px 0 2px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),#fbbf24);border-radius:10px}
+.s-done .bar i{background:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.actions select{padding:8px;border-radius:10px;border:1px solid var(--line);background:#fafaff}
+.btn{border:0;border-radius:12px;padding:9px 14px;cursor:pointer;font-weight:700}
+.btn.main{background:var(--main);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.gray{background:#eceaf7;color:var(--text)}
+.btn.red{background:#ffe6e7;color:var(--red)}
+.slider{width:100%;margin-top:8px;accent-color:var(--main)}
+.sub-info{font-size:13px;color:#0d7a4f;font-weight:700;margin-top:8px}
+
+/* ===== 5) الأزرار السفلية والزر العائم ===== */
+nav{position:fixed;bottom:0;inset-inline:0;background:#fff;display:flex;border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);z-index:30}
+nav button{flex:1;border:0;background:none;padding:9px 2px;color:var(--muted);cursor:pointer;font-size:12px}
+nav button span{display:block;font-size:22px}
+nav button.on{color:var(--main);font-weight:800}
+.fab{position:fixed;bottom:84px;inset-inline-start:16px;width:58px;height:58px;border-radius:50%;border:0;
+  background:var(--main);color:#fff;font-size:32px;box-shadow:0 6px 16px rgba(91,75,219,.5);z-index:25;cursor:pointer}
+
+/* ===== 6) النافذة المنبثقة (نموذج الإضافة) ===== */
+.overlay{position:fixed;inset:0;background:rgba(20,15,50,.5);display:none;align-items:flex-end;z-index:50}
+.overlay.show{display:flex}
+.sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px 24px;max-width:640px;margin:0 auto}
+.sheet h2{margin:0 0 12px;font-size:19px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:12px;background:#fafaff;color:var(--text)}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--main)}
+.row{display:flex;gap:8px}.row .btn{flex:1;padding:12px}
+.hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+/* ===== 7) الإشعارات (Toast) ===== */
+#toasts{position:fixed;top:10px;inset-inline:10px;z-index:100;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:620px;margin:0 auto}
+.toast{background:#25223d;color:#fff;padding:12px 14px;border-radius:14px;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3);
+  animation:in .3s;pointer-events:auto}
+.toast.warn{background:#b7791f}.toast.late{background:#c53030}.toast.ok{background:#1b8a5f}
+@keyframes in{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+.section-title{font-size:15px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+
+<!-- ===== هيكل الصفحة (HTML) ===== -->
+<div id="toasts"></div>
+
+<header>
+  <h1>📋 مدير مهام الفريق</h1>
+  <div class="who">
+    <label for="me">أنا:</label>
+    <select id="me"></select>
+    <button id="addMemberBtn">+ عضو</button>
+  </div>
+</header>
+
+<main>
+  <!-- تبويب لوحة الفريق -->
+  <section id="tab-team" class="tab active">
+    <div id="alerts" class="alerts"></div>
+    <div class="chips" id="teamFilters"></div>
+    <div id="teamList"></div>
+  </section>
+
+  <!-- تبويب مهامي الشخصية -->
+  <section id="tab-mine" class="tab">
+    <p class="hint">🔒 هنا مهامك الشخصية فقط، لا تظهر في لوحة الفريق.</p>
+    <div id="mineList"></div>
+  </section>
+
+  <!-- تبويب الأرشيف -->
+  <section id="tab-archive" class="tab">
+    <div id="archiveList"></div>
+  </section>
+</main>
+
+<button class="fab" id="fab" aria-label="إضافة مهمة">+</button>
+
+<nav>
+  <button data-tab="team" class="on"><span>👥</span>لوحة الفريق</button>
+  <button data-tab="mine"><span>🙋‍♀️</span>مهامي</button>
+  <button data-tab="archive"><span>🗂️</span>الأرشيف</button>
+</nav>
+
+<!-- نافذة إضافة مهمة -->
+ <div class="overlay" id="overlay">
+  <form class="sheet" id="form">
+    <h2 id="formTitle">مهمة جديدة</h2>
+    <div class="field" id="memberField">
+      <label for="fMember">اسم العضو المسؤول</label>
+      <select id="fMember"></select>
+    </div>
+    <div class="field">
+      <label for="fTitle">عنوان المهمة *</label>
+      <input id="fTitle" required maxlength="80" placeholder="مثال: تجهيز العرض التقديمي">
+    </div>
+    <div class="field">
+      <label for="fDesc">الوصف (اختياري)</label>
+      <textarea id="fDesc" rows="3" maxlength="300"></textarea>
+    </div>
+    <div class="field">
+      <label for="fDue">الموعد النهائي (التاريخ والوقت) *</label>
+      <input type="datetime-local" id="fDue" required>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn main">حفظ</button>
+      <button type="button" class="btn gray" id="cancelBtn">إلغاء</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* =====================================================
+   مدير مهام الفريق - الكود (JavaScript)
+   الفكرة: كل البيانات في مصفوفات، وكل ما تتغير البيانات
+   نحفظها في localStorage ثم نرسم الشاشة من جديد (render).
+   ===================================================== */
+
+/* ---------- 1) البيانات والتخزين ---------- */
+const KEY = 'teamTasksApp_v1';          // اسم المخزن في المتصفح
+
+// الحالة الابتدائية للتطبيق
+let state = {
+  members: ['أنا'],     // أسماء أعضاء الفريق
+  current: 'أنا',       // العضو الحالي (صاحب الجهاز)
+  tasks: [],            // مهام الفريق (تظهر للجميع)
+  personal: [],         // المهام الشخصية (لكل عضو مهامه)
+  lastSeen: {},         // آخر وقت دخل فيه كل عضو (لإشعارات المهام الجديدة)
+  notified: {}          // الإشعارات التي أُرسلت بالفعل (حتى لا تتكرر)
+};
+
+// قراءة البيانات المحفوظة عند فتح التطبيق
+function load(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if(saved) state = Object.assign(state, saved);
+  }catch(e){ /* لو حصل خطأ نكمل بالبيانات الفارغة */ }
+}
+// حفظ البيانات
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ---------- 2) دوال مساعدة ---------- */
+const $ = id => document.getElementById(id);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+// تنظيف النص قبل عرضه (حماية من الأكواد الضارة)
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// تنسيق التاريخ بالعربي
+function fmt(iso){
+  return new Date(iso).toLocaleString('ar-EG',{weekday:'short',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+}
+// حالة الموعد: late (متأخرة) / soon (خلال 24 ساعة) / ok
+function dueState(t){
+  if(t.status==='done' || t.submitted) return 'ok';
+  const left = new Date(t.due) - Date.now();
+  if(left < 0) return 'late';
+  if(left <= 24*3600*1000) return 'soon';
+  return 'ok';
+}
+// الوقت المتبقي بشكل مفهوم
+function leftText(t){
+  const ms = new Date(t.due) - Date.now();
+  const abs = Math.abs(ms), h = Math.floor(abs/3600000), m = Math.floor(abs%3600000/60000);
+  const d = Math.floor(h/24);
+  const txt = d>=1 ? `${d} يوم` : (h>=1 ? `${h} ساعة` : `${m} دقيقة`);
+  return ms<0 ? `متأخرة منذ ${txt}` : `باقي ${txt}`;
+}
+
+/* ---------- 3) الإشعارات ---------- */
+function toast(msg, type='', ms=5000){
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), ms);
+  el.onclick = ()=>el.remove();
+}// فحص المواعيد: تحذير قبل 24 ساعة + علامة متأخرة (يعمل كل 30 ثانية)
+function checkDeadlines(){
+  state.tasks.concat(state.personal).forEach(t=>{
+    if(t.archived) return;
+    if(t.owner && t.owner!==state.current && t.private) return; // الخاصة بغيرك لا تهمك
+    const s = dueState(t);
+    const mine = t.private ? true : t.member===state.current;
+    if(!mine) return;
+    const k = t.id + '_' + s;
+    if((s==='soon'||s==='late') && !state.notified[k]){
+      state.notified[k] = true;
+      toast(s==='soon' ? `⏰ تنبيه: "${t.title}" موعدها خلال 24 ساعة` : `⚠️ المهمة "${t.title}" تأخرت عن موعدها`, s==='soon'?'warn':'late', 7000);
+    }
+  });
+  save();
+  renderAlerts();
+}
+
+// إشعار المهام الجديدة التي أُضيفت لهذا العضو وهو غائب
+function checkNewTasks(){
+  const since = state.lastSeen[state.current] || 0;
+  state.tasks.forEach(t=>{
+    if(t.member===state.current && t.created>since && t.by!==state.current && !t.archived)
+      toast(`🆕 مهمة جديدة لك: ${t.title}`, 'ok', 6000);
+  });
+  state.lastSeen[state.current] = Date.now();
+  save();
+}
+
+// شريط التنبيهات أعلى لوحة الفريق
+function renderAlerts(){
+  const box = $('alerts'); let h='';
+  state.tasks.filter(t=>!t.archived).forEach(t=>{
+    const s = dueState(t);
+    if(s==='late') h += `<div class="alert late">⚠️ متأخرة: ${esc(t.title)} (${esc(t.member)})</div>`;
+    else if(s==='soon') h += `<div class="alert warn">⏰ قريبة: ${esc(t.title)} (${esc(t.member)}) - ${leftText(t)}</div>`;
+  });
+  box.innerHTML = h;
+}
+
+/* ---------- 4) رسم الشاشة ---------- */
+let filter = 'all';     // فلتر لوحة الفريق
+let tab = 'team';       // التبويب الحالي
+
+// الهيدر: قائمة الأعضاء
+function renderMembers(){
+  $('me').innerHTML = state.members.map(m=>`<option ${m===state.current?'selected':''}>${esc(m)}</option>`).join('');
+}
+
+// بطاقة مهمة فريق
+function teamCard(t){
+  const ds = dueState(t);
+  const cls = ['task','s-'+t.status, ds==='late'?'overdue':'', t.submitted?'is-done':''].join(' ');
+  const stLabel = {todo:'لم تبدأ',progress:'قيد التنفيذ',done:'مكتملة'}[t.status];
+  const canEdit = t.member===state.current;   // العضو المسؤول فقط يغيّر الحالة
+  let h = `<div class="${cls}">
+    <span class="member">👤 ${esc(t.member)}</span>
+    <div class="top"><h3>${esc(t.title)}</h3></div>
+    ${t.desc?`<div class="desc">${esc(t.desc)}</div>`:''}
+    <div class="due">📅 ${fmt(t.due)}</div>
+    <div class="badges">
+      <span class="badge b-${t.status}">${stLabel}${t.status==='progress'?' '+t.percent+'%':''}</span>
+      ${t.submitted?'<span class="badge b-sub">✔ تم التسليم</span>':''}
+      ${ds==='late'?'<span class="badge b-late">متأخرة</span>':''}
+      ${ds==='soon'?'<span class="badge b-soon">قريبة: '+leftText(t)+'</span>':''}
+    </div>
+    ${t.status!=='todo'?`<div class="bar"><i style="width:${t.percent}%"></i></div>`:''}`;
+  if(t.submitted) h += `<div class="sub-info">تم التسليم ${fmt(t.submittedAt)}</div>`;
+  if(canEdit && !t.submitted){
+    h += `<div class="actions">
+      <select data-act="status" data-id="${t.id}">
+        <option value="todo" ${t.status==='todo'?'selected':''}>لم تبدأ</option>
+        <option value="progress" ${t.status==='progress'?'selected':''}>قيد التنفيذ</option>
+        <option value="done" ${t.status==='done'?'selected':''}>مكتملة</option>
+      </select>
+      <button class="btn green" data-act="submit" data-id="${t.id}">✔ تم التسليم</button>
+    </div>`;
+    if(t.status==='progress')
+      h += `<input type="range" class="slider" min="5" max="95" step="5" value="${t.percent}" data-act="percent" data-id="${t.id}">`;
+  }
+  h += `<div class="actions">
+      <button class="btn gray" data-act="archive" data-id="${t.id}">🗂️ أرشفة</button>
+      <button class="btn red" data-act="del" data-id="${t.id}">🗑️ حذف</button>
+    </div></div>`;
+  return h;
+}function renderTeam(){
+  renderAlerts();
+  const names = ['all'].concat(state.members);
+  $('teamFilters').innerHTML = names.map(n=>
+    `<button class="chip ${filter===n?'on':''}" data-filter="${esc(n)}">${n==='all'?'الكل':esc(n)}</button>`).join('');
+  let list = state.tasks.filter(t=>!t.archived && (filter==='all'||t.member===filter));// الترتيب حسب الموعد الأقرب
+  list.sort((a,b)=>new Date(a.due)-new Date(b.due));
+  $('teamList').innerHTML = list.length ? list.map(teamCard).join('') :
+    '<div class="empty"><div class="big">📭</div>لا توجد مهام بعد.<br>اضغطي + لإضافة مهمة للفريق</div>';
+}
+
+// المهام الشخصية للعضو الحالي فقط
+function renderMine(){
+  const list = state.personal.filter(t=>t.owner===state.current && !t.archived)
+    .sort((a,b)=>new Date(a.due)-new Date(b.due));
+  $('mineList').innerHTML = list.length ? list.map(t=>{
+    const ds = dueState(t);
+    return `<div class="task ${ds==='late'?'overdue':''} ${t.status==='done'?'s-done is-done':''}">
+      <div class="top"><h3>${esc(t.title)}</h3></div>
+      ${t.desc?`<div class="desc">${esc(t.desc)}</div>`:''}
+      <div class="due">📅 ${fmt(t.due)}</div>
+      <div class="badges">
+        ${t.status==='done'?'<span class="badge b-done">مكتملة</span>':''}
+        ${ds==='late'?'<span class="badge b-late">متأخرة</span>':''}
+        ${ds==='soon'?'<span class="badge b-soon">قريبة: '+leftText(t)+'</span>':''}
+      </div>
+      <div class="actions">
+        <button class="btn green" data-act="ptoggle" data-id="${t.id}">${t.status==='done'?'↩ إعادة':'✔ تم'}</button>
+        <button class="btn gray" data-act="parchive" data-id="${t.id}">🗂️ أرشفة</button>
+        <button class="btn red" data-act="pdel" data-id="${t.id}">🗑️ حذف</button>
+      </div></div>`;
+  }).join('') : '<div class="empty"><div class="big">🌱</div>لا توجد مهام شخصية.<br>اضغطي + لإضافة مهمة يومية خاصة بك</div>';
+}
+
+// الأرشيف: مهام الفريق المؤرشفة + مهامي الشخصية المؤرشفة
+function renderArchive(){
+  const a = state.tasks.filter(t=>t.archived);
+  const p = state.personal.filter(t=>t.archived && t.owner===state.current);
+  let h = '';
+  if(a.length) h += '<div class="section-title">مهام الفريق</div>' + a.map(t=>
+    `<div class="task s-${t.status}"><span class="member">👤 ${esc(t.member)}</span><h3>${esc(t.title)}</h3>
+     <div class="due">📅 ${fmt(t.due)} ${t.submitted?'· ✔ تم التسليم':''}</div>
+     <div class="actions"><button class="btn main" data-act="restore" data-id="${t.id}">↩ استرجاع</button>
+     <button class="btn red" data-act="del" data-id="${t.id}">🗑️ حذف نهائي</button></div></div>`).join('');
+  if(p.length) h += '<div class="section-title">مهامي الشخصية</div>' + p.map(t=>
+    `<div class="task"><h3>${esc(t.title)}</h3><div class="due">📅 ${fmt(t.due)}</div>
+     <div class="actions"><button class="btn main" data-act="prestore" data-id="${t.id}">↩ استرجاع</button>
+     <button class="btn red" data-act="pdel" data-id="${t.id}">🗑️ حذف نهائي</button></div></div>`).join('');
+  $('archiveList').innerHTML = h || '<div class="empty"><div class="big">🗂️</div>الأرشيف فارغ</div>';
+}
+
+function renderAll(){ renderMembers(); renderTeam(); renderMine(); renderArchive(); }
+
+/* ---------- 5) التنقل بين التبويبات ---------- */
+function showTab(name){
+  tab = name;
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active', s.id==='tab-'+name));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===name));
+  $('fab').style.display = name==='archive' ? 'none' : 'block';
+  renderAll();
+}
+document.querySelectorAll('nav button').forEach(b=> b.onclick = ()=>showTab(b.dataset.tab));
+
+/* ---------- 6) نموذج إضافة مهمة ---------- */
+function openForm(){
+  const isTeam = tab==='team';
+  $('formTitle').textContent = isTeam ? 'تكليف عضو بمهمة' : 'مهمة شخصية جديدة';
+  $('memberField').style.display = isTeam ? 'block' : 'none';
+  $('fMember').innerHTML = state.members.map(m=>`<option ${m===state.current?'selected':''}>${esc(m)}</option>`).join('');
+  $('form').reset();
+  // موعد افتراضي: بعد ساعة من الآن
+  const d = new Date(Date.now()+3600*1000 - new Date().getTimezoneOffset()*60000);
+  $('fDue').value = d.toISOString().slice(0,16);
+  $('overlay').classList.add('show');
+}
+function closeForm(){ $('overlay').classList.remove('show'); }
+$('fab').onclick = openForm;
+$('cancelBtn').onclick = closeForm;
+$('form').onsubmit = e=>{
+  e.preventDefault();
+  const title = $('fTitle').value.trim();
+  if(!title || !$('fDue').value) return;
+  const base = { id:newId(), title, desc:$('fDesc').value.trim(),
+                 due:new Date($('fDue').value).toISOString(), created:Date.now(), archived:false };
+  if(tab==='team'){
+    // مهمة فريق
+    state.tasks.push(Object.assign(base,{ member:$('fMember').value, by:state.current,
+      status:'todo', percent:0, submitted:false }));
+    toast(`✅ تمت إضافة المهمة وتكليف ${$('fMember').value}`, 'ok');
+  }else{
+    // مهمة شخصية
+    state.personal.push(Object.assign(base,{ owner:state.current, private:true, status:'todo' }));
+    toast('✅ تمت إضافة مهمتك الشخصية','ok');
+  }
+  save(); closeForm(); renderAll(); checkDeadlines();
+};
+
+/* ---------- 7) أزرار المهام (حذف، أرشفة، تحديث الحالة...) ---------- */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-act],[data-filter]');
+  if(!b) return;
+  if(b.dataset.filter){ filter=b.dataset.filter; renderTeam(); return; }
+  const id=b.dataset.id, act=b.dataset.act;
+  const t = state.tasks.find(x=>x.id===id), p = state.personal.find(x=>x.id===id);
+  if(act==='submit'){
+    t.submitted=true; t.status='done'; t.percent=100; t.submittedAt=new Date().toISOString();
+    toast(`📨 تم تسليم "${t.title}"`,'ok');
+  }
+  else if(act==='archive') t.archived=true;
+  else if(act==='restore') t.archived=false;
+  else if(act==='del'){ if(!confirm('حذف المهمة نهائيًا؟')) return; state.tasks=state.tasks.filter(x=>x.id!==id); }
+  else if(act==='ptoggle') p.status = p.status==='done' ? 'todo' : 'done';
+  else if(act==='parchive') p.archived=true;
+  else if(act==='prestore') p.archived=false;
+  else if(act==='pdel'){ if(!confirm('حذف المهمة نهائيًا؟')) return; state.personal=state.personal.filter(x=>x.id!==id); }
+  else return;
+  save(); renderAll();
+});
+document.addEventListener('change', e=>{
+  const el = e.target, t = state.tasks.find(x=>x.id===el.dataset.id);
+  if(el.dataset.act==='status' && t){
+    t.status = el.value;
+    if(t.status==='todo') t.percent=0;
+    if(t.status==='progress' && t.percent<5) t.percent=50;
+    if(t.status==='done') t.percent=100;
+    save(); renderAll();
+  }
+  if(el.dataset.act==='percent' && t){ t.percent=+el.value; save(); renderAll(); }
+});
+// أثناء تحريك الشريط نغيّر الرقم فقط
+document.addEventListener('input', e=>{
+  const el=e.target;
+  if(el.dataset && el.dataset.act==='percent'){
+    const t = state.tasks.find(x=>x.id===el.dataset.id);
+    t.percent=+el.value;
+    const card=el.closest('.task');
+    card.querySelector('.bar i').style.width=el.value+'%';
+    card.querySelector('.badge').textContent='قيد التنفيذ '+el.value+'%';
+  }
+});
+
+/* ---------- 8) الأعضاء ---------- */
+$('me').onchange = ()=>{ state.current=$('me').value; save(); renderAll(); checkNewTasks(); checkDeadlines(); };
+$('addMemberBtn').onclick = ()=>{
+  const n = (prompt('اسم العضو الجديد:')||'').trim();
+  if(!n) return;
+  if(state.members.includes(n)){ toast('الاسم موجود بالفعل'); return; }
+  state.members.push(n);
+  // أول عضو جديد يستبدل الاسم الافتراضي "أنا" لو لم تُستخدم
+  save(); renderAll(); toast('تمت إضافة '+n,'ok');
+};
+
+/* ---------- 9) التشغيل ---------- */
+load();
+renderAll();
+checkNewTasks();
+checkDeadlines();
+setInterval(()=>{ checkDeadlines(); renderTeam(); renderMine(); }, 30000); // فحص كل 30 ثانية
+</script>
+</body>
+</html>
